@@ -17,6 +17,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return createHash("sha256").update(pw).digest("hex");
   }
 
+  // Health check endpoint
+  router.get("/health", async (req, res) => {
+    const ollamaHealthy = await checkOllamaHealth();
+    res.json({
+      status: "ok",
+      timestamp: new Date().toISOString(),
+      services: {
+        server: "running",
+        ollama: ollamaHealthy ? "connected" : "offline",
+        database: "in-memory",
+      },
+      version: "1.0.0",
+    });
+  });
+
+  // Helper function to check Ollama status
+  async function checkOllamaHealth(): Promise<boolean> {
+    try {
+      const response = await fetch('http://localhost:11434/api/tags', {
+        signal: AbortSignal.timeout(2000)
+      });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+
   // Create user
   router.post("/users", async (req, res, next) => {
     try {

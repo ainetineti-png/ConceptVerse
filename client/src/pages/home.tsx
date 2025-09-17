@@ -5,6 +5,7 @@ import LibrarySelector from "@/components/library-selector";
 import VisualizationCanvas from "@/components/visualization-canvas";
 import SimulationPreviews from "@/components/simulation-previews";
 import ControlPanel from "@/components/control-panel";
+import PerformanceMonitor from "@/components/performance-monitor";
 import { useAiProcessing } from "@/hooks/use-ai-processing";
 import { useWebGPU } from "@/hooks/use-webgpu";
 import { SimulationType, LibraryType } from "@/types/simulations";
@@ -138,6 +139,9 @@ export default function Home() {
       <button className="fixed bottom-6 right-6 w-14 h-14 bg-accent hover:bg-accent/90 text-accent-foreground rounded-full shadow-lg flex items-center justify-center transition-all duration-300 floating-action z-40">
         <i className="fas fa-question text-lg"></i>
       </button>
+
+      {/* Performance Monitor */}
+      <PerformanceMonitor />
     </div>
   );
 }
