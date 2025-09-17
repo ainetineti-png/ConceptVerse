@@ -1,10 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import { SimulationType, LibraryType } from "@/types/simulations";
-import ThreeSolarSystem from "@/components/simulations/three-solar-system";
-import BabylonMolecules from "@/components/simulations/babylon-molecules";
-import MatterPhysics from "@/components/simulations/matter-physics";
-import PhaserGame from "@/components/simulations/phaser-game";
-import VisNetwork from "@/components/simulations/vis-network";
+
+// Lazy load simulation components for better performance
+const ThreeSolarSystem = lazy(() => import("@/components/simulations/three-solar-system"));
+const BabylonMolecules = lazy(() => import("@/components/simulations/babylon-molecules"));
+const MatterPhysics = lazy(() => import("@/components/simulations/matter-physics"));
+const PhaserGame = lazy(() => import("@/components/simulations/phaser-game"));
+const VisNetwork = lazy(() => import("@/components/simulations/vis-network"));
+const ReactThreeScene = lazy(() => import("@/components/simulations/react-three-scene"));
+const ZdogIllustration = lazy(() => import("@/components/simulations/zdog-illustration"));
+const CytoscapeNetwork = lazy(() => import("@/components/simulations/cytoscape-network"));
+const EChartsVisualization = lazy(() => import("@/components/simulations/echarts-visualization"));
 
 interface VisualizationCanvasProps {
   activeSimulation: SimulationType | null;
@@ -46,20 +52,43 @@ export default function VisualizationCanvas({
       );
     }
 
-    switch (activeSimulation.library) {
-      case "threejs":
-        return <ThreeSolarSystem topic={topic} simulationData={activeSimulation} />;
-      case "babylonjs":
-        return <BabylonMolecules topic={topic} simulationData={activeSimulation} />;
-      case "matterjs":
-        return <MatterPhysics topic={topic} simulationData={activeSimulation} />;
-      case "phaserjs":
-        return <PhaserGame topic={topic} simulationData={activeSimulation} />;
-      case "visjs":
-        return <VisNetwork topic={topic} simulationData={activeSimulation} />;
-      default:
-        return null;
-    }
+    const SimulationComponent = () => {
+      switch (activeSimulation.library) {
+        case "threejs":
+          return <ThreeSolarSystem topic={topic} simulationData={activeSimulation} />;
+        case "babylonjs":
+          return <BabylonMolecules topic={topic} simulationData={activeSimulation} />;
+        case "matterjs":
+          return <MatterPhysics topic={topic} simulationData={activeSimulation} />;
+        case "phaserjs":
+          return <PhaserGame topic={topic} simulationData={activeSimulation} />;
+        case "visjs":
+          return <VisNetwork topic={topic} simulationData={activeSimulation} />;
+        case "reactthree":
+          return <ReactThreeScene topic={topic} simulationData={activeSimulation} />;
+        case "zdog":
+          return <ZdogIllustration topic={topic} simulationData={activeSimulation} />;
+        case "cytoscape":
+          return <CytoscapeNetwork topic={topic} simulationData={activeSimulation} />;
+        case "echarts":
+          return <EChartsVisualization topic={topic} simulationData={activeSimulation} />;
+        default:
+          return <ThreeSolarSystem topic={topic} simulationData={activeSimulation} />;
+      }
+    };
+
+    return (
+      <Suspense fallback={
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="text-center space-y-2">
+            <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-sm text-muted-foreground">Loading simulation...</p>
+          </div>
+        </div>
+      }>
+        <SimulationComponent />
+      </Suspense>
+    )
   };
 
   const handleFullscreen = () => {

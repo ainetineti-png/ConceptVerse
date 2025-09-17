@@ -6,12 +6,16 @@ interface LibrarySelectorProps {
 }
 
 const LIBRARIES = [
-  { id: "threejs" as LibraryType, name: "Three.js", icon: "fa-cube", description: "3D Graphics" },
-  { id: "babylonjs" as LibraryType, name: "Babylon.js", icon: "fa-gamepad", description: "Game Engine" },
-  { id: "aframe" as LibraryType, name: "A-Frame", icon: "fa-vr-cardboard", description: "VR/AR" },
-  { id: "visjs" as LibraryType, name: "Vis.js", icon: "fa-chart-network", description: "Networks" },
-  { id: "matterjs" as LibraryType, name: "Matter.js", icon: "fa-physics", description: "Physics" },
-  { id: "phaserjs" as LibraryType, name: "Phaser.js", icon: "fa-puzzle-piece", description: "Games" }
+  { id: "threejs" as LibraryType, name: "Three.js", icon: "fa-cube", description: "3D Graphics & Models" },
+  { id: "babylonjs" as LibraryType, name: "Babylon.js", icon: "fa-gamepad", description: "Advanced 3D Engine" },
+  { id: "reactthree" as LibraryType, name: "R3F", icon: "fa-atom", description: "React 3D Components" },
+  { id: "aframe" as LibraryType, name: "A-Frame", icon: "fa-vr-cardboard", description: "VR/AR Experiences" },
+  { id: "matterjs" as LibraryType, name: "Matter.js", icon: "fa-magnet", description: "2D Physics Engine" },
+  { id: "phaserjs" as LibraryType, name: "Phaser.js", icon: "fa-puzzle-piece", description: "Educational Games" },
+  { id: "visjs" as LibraryType, name: "Vis.js", icon: "fa-project-diagram", description: "Network Graphs" },
+  { id: "cytoscape" as LibraryType, name: "Cytoscape", icon: "fa-sitemap", description: "Complex Networks" },
+  { id: "echarts" as LibraryType, name: "ECharts", icon: "fa-chart-line", description: "Data Visualization" },
+  { id: "zdog" as LibraryType, name: "Zdog", icon: "fa-shapes", description: "Flat 3D Design" }
 ];
 
 export default function LibrarySelector({ selectedLibrary, onLibraryChange }: LibrarySelectorProps) {

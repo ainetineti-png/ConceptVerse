@@ -1,27 +1,19 @@
 import { useState, useEffect } from "react";
 import { SimulationType } from "@/types/simulations";
-import { simulationFactory } from "@/lib/simulation-factory";
 
 interface SimulationPreviewsProps {
   topic: string;
+  simulations: SimulationType[];
   onSimulationSelect: (simulation: SimulationType) => void;
   isProcessing: boolean;
 }
 
 export default function SimulationPreviews({ 
   topic, 
+  simulations,
   onSimulationSelect, 
   isProcessing 
 }: SimulationPreviewsProps) {
-  const [availableSimulations, setAvailableSimulations] = useState<SimulationType[]>([]);
-
-  useEffect(() => {
-    if (topic && !isProcessing) {
-      const simulations = simulationFactory.generateSimulations(topic);
-      setAvailableSimulations(simulations);
-    }
-  }, [topic, isProcessing]);
-
   if (!topic || isProcessing) {
     return (
       <div className="border-t border-border bg-card/30 p-6">
@@ -29,6 +21,16 @@ export default function SimulationPreviews({
           <p className="text-muted-foreground">
             {isProcessing ? "Generating simulations..." : "Enter a topic to see available simulations"}
           </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (simulations.length === 0) {
+    return (
+      <div className="border-t border-border bg-card/30 p-6">
+        <div className="flex items-center justify-center py-8">
+          <p className="text-muted-foreground">No simulations generated for this topic.</p>
         </div>
       </div>
     );
@@ -44,9 +46,9 @@ export default function SimulationPreviews({
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {availableSimulations.map((simulation, index) => (
+        {simulations.map((simulation, index) => (
           <div 
-            key={index}
+            key={simulation.id}
             className="simulation-preview p-4 rounded-lg cursor-pointer transition-all"
             onClick={() => onSimulationSelect(simulation)}
             data-testid={`simulation-${simulation.library}-${index}`}

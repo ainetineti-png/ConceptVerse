@@ -69,11 +69,15 @@ export function useAiProcessing() {
     }
   }, [isAiReady]);
 
+  // Expose a reset method for parent to clear lastResult
+  const resetResult = useCallback(() => setLastResult(null), []);
+
   return {
     isAiReady,
     isProcessing,
     processingProgress,
     lastResult,
-    processTopicWithAI
+    processTopicWithAI,
+    resetResult
   };
 }

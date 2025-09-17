@@ -8,18 +8,22 @@ import ControlPanel from "@/components/control-panel";
 import { useAiProcessing } from "@/hooks/use-ai-processing";
 import { useWebGPU } from "@/hooks/use-webgpu";
 import { SimulationType, LibraryType } from "@/types/simulations";
+import { simulationFactory } from "@/lib/simulation-factory";
 
 export default function Home() {
   const [selectedLibrary, setSelectedLibrary] = useState<LibraryType>("threejs");
   const [currentTopic, setCurrentTopic] = useState<string>("");
   const [activeSimulation, setActiveSimulation] = useState<SimulationType | null>(null);
+  const [simulations, setSimulations] = useState<SimulationType[]>([]);
   
   const { isWebGPUSupported, initializeWebGPU } = useWebGPU();
   const { 
     processTopicWithAI, 
     isProcessing, 
     processingProgress, 
-    isAiReady 
+    isAiReady,
+    lastResult,
+    resetResult
   } = useAiProcessing();
 
   useEffect(() => {
@@ -28,8 +32,14 @@ export default function Home() {
 
   const handleTopicSubmit = async (topic: string) => {
     setCurrentTopic(topic);
-    const simulations = await processTopicWithAI(topic, selectedLibrary);
-    // Results will be displayed in SimulationPreviews
+    resetResult();
+    const aiResult = await processTopicWithAI(topic, selectedLibrary);
+    const generated = simulationFactory.generateSimulations(
+      topic,
+      aiResult?.suggestedLibraries
+    );
+    setSimulations(generated);
+    setActiveSimulation(generated[0] || null);
   };
 
   const handleSimulationSelect = (simulation: SimulationType) => {
@@ -71,7 +81,7 @@ export default function Home() {
             isProcessing={isProcessing}
           />
           
-          <LibrarySelector 
+            <LibrarySelector 
             selectedLibrary={selectedLibrary}
             onLibraryChange={setSelectedLibrary}
           />
@@ -95,6 +105,7 @@ export default function Home() {
           
           <SimulationPreviews 
             topic={currentTopic}
+            simulations={simulations}
             onSimulationSelect={handleSimulationSelect}
             isProcessing={isProcessing}
           />
@@ -118,7 +129,7 @@ export default function Home() {
                 style={{ width: `${processingProgress}%` }}
               ></div>
             </div>
-            <p className="text-xs text-muted-foreground">Using Phi-3.5-mini • WebGPU Acceleration</p>
+            <p className="text-xs text-muted-foreground">Using Ollama • Local AI Processing</p>
           </div>
         </div>
       )}

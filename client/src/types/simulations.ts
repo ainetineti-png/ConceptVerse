@@ -4,7 +4,11 @@ export type LibraryType =
   | "aframe" 
   | "visjs" 
   | "matterjs" 
-  | "phaserjs";
+  | "phaserjs"
+  | "reactthree"
+  | "zdog"
+  | "cytoscape"
+  | "echarts";
 
 export interface SimulationType {
   id: string;
