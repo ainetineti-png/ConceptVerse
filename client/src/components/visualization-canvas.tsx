@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import { SimulationType, LibraryType } from "@/types/simulations";
+import { AIProcessingResult } from "@/lib/ai-engine";
 
 // Lazy load simulation components for better performance
-const ThreeSolarSystem = lazy(() => import("@/components/simulations/three-solar-system"));
+const ThreeDynamic = lazy(() => import("@/components/simulations/three-dynamic"));
 const BabylonMolecules = lazy(() => import("@/components/simulations/babylon-molecules"));
 const MatterPhysics = lazy(() => import("@/components/simulations/matter-physics"));
 const PhaserGame = lazy(() => import("@/components/simulations/phaser-game"));
@@ -17,13 +18,15 @@ interface VisualizationCanvasProps {
   selectedLibrary: LibraryType;
   topic: string;
   isWebGPUSupported: boolean;
+  aiResult?: AIProcessingResult | null;
 }
 
 export default function VisualizationCanvas({ 
   activeSimulation, 
   selectedLibrary, 
   topic,
-  isWebGPUSupported 
+  isWebGPUSupported,
+  aiResult 
 }: VisualizationCanvasProps) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -52,28 +55,71 @@ export default function VisualizationCanvas({
       );
     }
 
+    // Get visualization parameters from either activeSimulation or aiResult
+    const visualizationParams = activeSimulation?.visualizationParams || aiResult?.visualizationParams;
+
     const SimulationComponent = () => {
       switch (activeSimulation.library) {
         case "threejs":
-          return <ThreeSolarSystem topic={topic} simulationData={activeSimulation} />;
+          return <ThreeDynamic 
+            topic={topic} 
+            simulationData={activeSimulation} 
+            visualizationParams={visualizationParams}
+          />;
         case "babylonjs":
-          return <BabylonMolecules topic={topic} simulationData={activeSimulation} />;
+          return <BabylonMolecules 
+            topic={topic} 
+            simulationData={activeSimulation} 
+            visualizationParams={visualizationParams}
+          />;
         case "matterjs":
-          return <MatterPhysics topic={topic} simulationData={activeSimulation} />;
+          return <MatterPhysics 
+            topic={topic} 
+            simulationData={activeSimulation} 
+            visualizationParams={visualizationParams}
+          />;
         case "phaserjs":
-          return <PhaserGame topic={topic} simulationData={activeSimulation} />;
+          return <PhaserGame 
+            topic={topic} 
+            simulationData={activeSimulation} 
+            visualizationParams={visualizationParams}
+          />;
         case "visjs":
-          return <VisNetwork topic={topic} simulationData={activeSimulation} />;
+          return <VisNetwork 
+            topic={topic} 
+            simulationData={activeSimulation} 
+            visualizationParams={visualizationParams}
+          />;
         case "reactthree":
-          return <ReactThreeScene topic={topic} simulationData={activeSimulation} />;
+          return <ReactThreeScene 
+            topic={topic} 
+            simulationData={activeSimulation} 
+            visualizationParams={visualizationParams}
+          />;
         case "zdog":
-          return <ZdogIllustration topic={topic} simulationData={activeSimulation} />;
+          return <ZdogIllustration 
+            topic={topic} 
+            simulationData={activeSimulation} 
+            visualizationParams={visualizationParams}
+          />;
         case "cytoscape":
-          return <CytoscapeNetwork topic={topic} simulationData={activeSimulation} />;
+          return <CytoscapeNetwork 
+            topic={topic} 
+            simulationData={activeSimulation} 
+            visualizationParams={visualizationParams}
+          />;
         case "echarts":
-          return <EChartsVisualization topic={topic} simulationData={activeSimulation} />;
+          return <EChartsVisualization 
+            topic={topic} 
+            simulationData={activeSimulation} 
+            visualizationParams={visualizationParams}
+          />;
         default:
-          return <ThreeSolarSystem topic={topic} simulationData={activeSimulation} />;
+          return <ThreeDynamic 
+            topic={topic} 
+            simulationData={activeSimulation} 
+            visualizationParams={visualizationParams}
+          />;
       }
     };
 

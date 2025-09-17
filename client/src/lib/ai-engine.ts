@@ -8,6 +8,26 @@ export interface AIProcessingResult {
   gameElements: string[];
   educationalContent?: string;
   codeSnippets?: { [key: string]: string };
+  visualizationParams?: VisualizationParameters;
+}
+
+export interface VisualizationParameters {
+  objects: Array<{
+    name: string;
+    type: 'sphere' | 'box' | 'cylinder' | 'torus' | 'cone' | 'text' | 'particle';
+    size: number;
+    color: string;
+    position?: { x: number; y: number; z: number };
+    animation?: string;
+    properties?: any;
+  }>;
+  environment: {
+    background: string;
+    lighting: string;
+    effects?: string[];
+  };
+  interactions: string[];
+  labels?: string[];
 }
 
 class AIEngine {
@@ -137,6 +157,7 @@ Consider the educational value, complexity, and best visualization approach for 
   }
 
   private enhanceAIResult(topic: string, parsed: any): AIProcessingResult {
+    const visualizationParams = this.generateVisualizationParams(topic, parsed);
     return {
       topic,
       suggestedLibraries: parsed.suggestedLibraries || ['threejs'],
@@ -144,7 +165,8 @@ Consider the educational value, complexity, and best visualization approach for 
       complexity: parsed.complexity || 'basic',
       gameElements: parsed.gameElements || [],
       educationalContent: parsed.educationalContent || '',
-      codeSnippets: parsed.codeSnippets || {}
+      codeSnippets: parsed.codeSnippets || {},
+      visualizationParams
     };
   }
 
@@ -233,6 +255,95 @@ Consider the educational value, complexity, and best visualization approach for 
     return resp.json();
   }
 
+  private generateVisualizationParams(topic: string, aiData?: any): VisualizationParameters {
+    const topicLower = topic.toLowerCase();
+    
+    // Generate dynamic visualization based on topic keywords
+    if (topicLower.includes('solar') || topicLower.includes('planet') || topicLower.includes('space')) {
+      return {
+        objects: [
+          { name: 'Sun', type: 'sphere', size: 3, color: '#ffeb3b', position: { x: 0, y: 0, z: 0 }, animation: 'rotate' },
+          { name: 'Mercury', type: 'sphere', size: 0.4, color: '#9e9e9e', animation: 'orbit', properties: { distance: 8, speed: 0.04 } },
+          { name: 'Venus', type: 'sphere', size: 0.7, color: '#ff9800', animation: 'orbit', properties: { distance: 12, speed: 0.03 } },
+          { name: 'Earth', type: 'sphere', size: 0.8, color: '#2196f3', animation: 'orbit', properties: { distance: 16, speed: 0.02 } },
+          { name: 'Mars', type: 'sphere', size: 0.6, color: '#f44336', animation: 'orbit', properties: { distance: 20, speed: 0.018 } },
+          { name: 'Jupiter', type: 'sphere', size: 2, color: '#ff6f00', animation: 'orbit', properties: { distance: 30, speed: 0.01 } },
+        ],
+        environment: { background: '#000033', lighting: 'point', effects: ['stars', 'orbits'] },
+        interactions: ['rotate-camera', 'zoom', 'click-info'],
+        labels: ['Sun', 'Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter']
+      };
+    } else if (topicLower.includes('atom') || topicLower.includes('molecular') || topicLower.includes('chemistry')) {
+      return {
+        objects: [
+          { name: 'Nucleus', type: 'sphere', size: 1, color: '#ff5722', position: { x: 0, y: 0, z: 0 } },
+          { name: 'Electron1', type: 'sphere', size: 0.2, color: '#00bcd4', animation: 'orbit-fast', properties: { distance: 3, speed: 0.1 } },
+          { name: 'Electron2', type: 'sphere', size: 0.2, color: '#00bcd4', animation: 'orbit-fast', properties: { distance: 3, speed: 0.12 } },
+          { name: 'Electron3', type: 'sphere', size: 0.2, color: '#00bcd4', animation: 'orbit-fast', properties: { distance: 5, speed: 0.08 } },
+          { name: 'Electron4', type: 'sphere', size: 0.2, color: '#00bcd4', animation: 'orbit-fast', properties: { distance: 5, speed: 0.09 } },
+        ],
+        environment: { background: '#001122', lighting: 'ambient-strong', effects: ['glow', 'trails'] },
+        interactions: ['rotate-view', 'zoom', 'pause-animation'],
+        labels: ['Nucleus', 'Electron Cloud']
+      };
+    } else if (topicLower.includes('dna') || topicLower.includes('genetic') || topicLower.includes('helix')) {
+      const helixObjects = [];
+      for (let i = 0; i < 20; i++) {
+        const angle = (i * Math.PI * 2) / 10;
+        helixObjects.push(
+          { name: `Base${i}A`, type: 'sphere', size: 0.3, color: i % 2 ? '#4caf50' : '#2196f3', 
+            position: { x: Math.cos(angle) * 2, y: i * 0.5 - 5, z: Math.sin(angle) * 2 } },
+          { name: `Base${i}B`, type: 'sphere', size: 0.3, color: i % 2 ? '#ff9800' : '#f44336', 
+            position: { x: Math.cos(angle + Math.PI) * 2, y: i * 0.5 - 5, z: Math.sin(angle + Math.PI) * 2 } }
+        );
+      }
+      return {
+        objects: helixObjects,
+        environment: { background: '#0a0a2e', lighting: 'soft', effects: ['depth-of-field'] },
+        interactions: ['rotate-model', 'zoom', 'highlight-pairs'],
+        labels: ['Adenine', 'Thymine', 'Guanine', 'Cytosine']
+      };
+    } else if (topicLower.includes('cell') || topicLower.includes('biology')) {
+      return {
+        objects: [
+          { name: 'Cell Membrane', type: 'sphere', size: 5, color: '#ffc10780', properties: { transparent: true } },
+          { name: 'Nucleus', type: 'sphere', size: 1.5, color: '#9c27b0', position: { x: 0, y: 0, z: 0 } },
+          { name: 'Mitochondria1', type: 'cylinder', size: 0.5, color: '#ff5722', position: { x: 2, y: 0, z: 1 }, animation: 'float' },
+          { name: 'Mitochondria2', type: 'cylinder', size: 0.5, color: '#ff5722', position: { x: -1.5, y: 1, z: -1 }, animation: 'float' },
+          { name: 'Ribosome1', type: 'sphere', size: 0.2, color: '#03a9f4', position: { x: 1, y: -1, z: 2 } },
+          { name: 'Ribosome2', type: 'sphere', size: 0.2, color: '#03a9f4', position: { x: -2, y: 1, z: -1 } },
+        ],
+        environment: { background: '#001a33', lighting: 'soft-blue', effects: ['floating-particles'] },
+        interactions: ['rotate-view', 'zoom', 'click-components'],
+        labels: ['Cell Membrane', 'Nucleus', 'Mitochondria', 'Ribosomes']
+      };
+    } else {
+      // Generic educational visualization for any other topic
+      const words = topic.split(' ').slice(0, 6);
+      const objects = words.map((word, i) => ({
+        name: word,
+        type: ['sphere', 'box', 'cylinder', 'torus'][i % 4] as any,
+        size: 0.8 + Math.random() * 0.5,
+        color: ['#f44336', '#2196f3', '#4caf50', '#ff9800', '#9c27b0', '#00bcd4'][i % 6],
+        position: {
+          x: (i % 3 - 1) * 4,
+          y: Math.floor(i / 3) * 3 - 1.5,
+          z: (Math.random() - 0.5) * 2
+        },
+        animation: i % 2 ? 'rotate' : 'bounce'
+      }));
+      
+      return {
+        objects: objects.length > 0 ? objects : [
+          { name: topic, type: 'text', size: 1, color: '#ffffff', position: { x: 0, y: 0, z: 0 } }
+        ],
+        environment: { background: '#1a1a2e', lighting: 'three-point', effects: ['grid'] },
+        interactions: ['rotate-camera', 'zoom', 'click-objects'],
+        labels: words
+      };
+    }
+  }
+
   private getFallbackAnalysis(topic: string): AIProcessingResult {
     const topicLower = topic.toLowerCase();
     
@@ -278,12 +389,15 @@ Consider the educational value, complexity, and best visualization approach for 
       complexity = 'basic';
     }
 
+    const visualizationParams = this.generateVisualizationParams(topic);
+
     return {
       topic,
       suggestedLibraries,
       visualizationConcepts,
       complexity,
-      gameElements
+      gameElements,
+      visualizationParams
     };
   }
 

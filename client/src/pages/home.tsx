@@ -37,7 +37,8 @@ export default function Home() {
     const aiResult = await processTopicWithAI(topic, selectedLibrary);
     const generated = simulationFactory.generateSimulations(
       topic,
-      aiResult?.suggestedLibraries
+      aiResult?.suggestedLibraries,
+      aiResult?.visualizationParams
     );
     setSimulations(generated);
     setActiveSimulation(generated[0] || null);
@@ -101,6 +102,7 @@ export default function Home() {
               selectedLibrary={selectedLibrary}
               topic={currentTopic}
               isWebGPUSupported={isWebGPUSupported}
+              aiResult={lastResult}
             />
           </div>
           

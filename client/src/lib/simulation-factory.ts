@@ -1,7 +1,12 @@
 import { SimulationType, LibraryType } from "@/types/simulations";
+import { VisualizationParameters } from "@/lib/ai-engine";
 
 class SimulationFactory {
-  generateSimulations(topic: string, libraries?: LibraryType[]): SimulationType[] {
+  generateSimulations(
+    topic: string, 
+    libraries?: LibraryType[], 
+    visualizationParams?: VisualizationParameters
+  ): SimulationType[] {
     const topicLower = topic.toLowerCase();
     const simulations: SimulationType[] = [];
 
@@ -9,7 +14,7 @@ class SimulationFactory {
     const libs = libraries && libraries.length > 0 ? libraries : this.getDefaultLibraries(topicLower);
 
     for (const lib of libs) {
-      const simulation = this.createSimulation(lib, topic, topicLower);
+      const simulation = this.createSimulation(lib, topic, topicLower, visualizationParams);
       if (simulation) {
         simulations.push(simulation);
       }
@@ -17,7 +22,7 @@ class SimulationFactory {
 
     // Always return at least one simulation
     if (simulations.length === 0) {
-      simulations.push(this.createSimulation("threejs", topic, topicLower)!);
+      simulations.push(this.createSimulation("threejs", topic, topicLower, visualizationParams)!);
     }
     return simulations.slice(0, 4); // Return up to 4 simulations
   }
@@ -42,7 +47,12 @@ class SimulationFactory {
     return ['threejs', 'phaserjs', 'echarts'];
   }
 
-  private createSimulation(lib: LibraryType, topic: string, topicLower: string): SimulationType | null {
+  private createSimulation(
+    lib: LibraryType, 
+    topic: string, 
+    topicLower: string, 
+    visualizationParams?: VisualizationParameters
+  ): SimulationType | null {
     const timestamp = Date.now();
     
     switch (lib) {
@@ -56,7 +66,8 @@ class SimulationFactory {
           category: "Interactive 3D",
           icon: "fa-cube",
           color: "text-accent",
-          complexity: "intermediate"
+          complexity: "intermediate",
+          visualizationParams
         };
       
       case "babylonjs":
@@ -69,7 +80,8 @@ class SimulationFactory {
           category: "Advanced 3D",
           icon: "fa-atom",
           color: "text-primary",
-          complexity: "advanced"
+          complexity: "advanced",
+          visualizationParams
         };
       
       case "reactthree":
@@ -82,7 +94,8 @@ class SimulationFactory {
           category: "React 3D",
           icon: "fa-atom",
           color: "text-chart-1",
-          complexity: "intermediate"
+          complexity: "intermediate",
+          visualizationParams
         };
       
       case "matterjs":
@@ -95,7 +108,8 @@ class SimulationFactory {
           category: "Physics",
           icon: "fa-magnet",
           color: "text-chart-2",
-          complexity: "intermediate"
+          complexity: "intermediate",
+          visualizationParams
         };
       
       case "visjs":
@@ -108,7 +122,8 @@ class SimulationFactory {
           category: "Network",
           icon: "fa-project-diagram",
           color: "text-chart-3",
-          complexity: "basic"
+          complexity: "basic",
+          visualizationParams
         };
       
       case "cytoscape":
@@ -121,7 +136,8 @@ class SimulationFactory {
           category: "Complex Networks",
           icon: "fa-sitemap",
           color: "text-chart-5",
-          complexity: "advanced"
+          complexity: "advanced",
+          visualizationParams
         };
       
       case "echarts":
@@ -134,7 +150,8 @@ class SimulationFactory {
           category: "Data Viz",
           icon: "fa-chart-line",
           color: "text-secondary",
-          complexity: "basic"
+          complexity: "basic",
+          visualizationParams
         };
       
       case "phaserjs":
@@ -147,7 +164,8 @@ class SimulationFactory {
           category: "Game",
           icon: "fa-gamepad",
           color: "text-chart-4",
-          complexity: "basic"
+          complexity: "basic",
+          visualizationParams
         };
       
       case "zdog":
@@ -160,7 +178,8 @@ class SimulationFactory {
           category: "Illustration",
           icon: "fa-shapes",
           color: "text-destructive",
-          complexity: "basic"
+          complexity: "basic",
+          visualizationParams
         };
       
       case "aframe":
@@ -173,7 +192,8 @@ class SimulationFactory {
           category: "VR/AR",
           icon: "fa-vr-cardboard",
           color: "text-accent",
-          complexity: "advanced"
+          complexity: "advanced",
+          visualizationParams
         };
       
       default:

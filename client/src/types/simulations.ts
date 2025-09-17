@@ -10,6 +10,8 @@ export type LibraryType =
   | "cytoscape"
   | "echarts";
 
+import { VisualizationParameters } from '@/lib/ai-engine';
+
 export interface SimulationType {
   id: string;
   title: string;
@@ -21,6 +23,7 @@ export interface SimulationType {
   color: string;
   complexity: "basic" | "intermediate" | "advanced";
   data?: any; // Simulation-specific data
+  visualizationParams?: VisualizationParameters;
 }
 
 export interface SimulationConfig {
