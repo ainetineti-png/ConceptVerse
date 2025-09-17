@@ -19,23 +19,40 @@ export default function ThreeDynamic({ topic, simulationData, visualizationParam
   const controlsRef = useRef<OrbitControls | null>(null);
   const raycasterRef = useRef<THREE.Raycaster>(new THREE.Raycaster());
   const mouseRef = useRef<THREE.Vector2>(new THREE.Vector2());
+  const isInitializedRef = useRef(false);
   
   const [selectedObject, setSelectedObject] = useState<string | null>(null);
   const [hoveredObject, setHoveredObject] = useState<string | null>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [cameraMode, setCameraMode] = useState<'orbit' | 'free' | 'follow'>('orbit');
   const [speed, setSpeed] = useState(1);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     if (!mountRef.current) return;
-
-    const fallbackHeight = 600;
-    if (mountRef.current.clientHeight === 0) {
-      mountRef.current.style.minHeight = fallbackHeight + 'px';
+    
+    // Prevent multiple initializations
+    if (isInitializedRef.current || rendererRef.current) {
+      return;
+    }
+    
+    // Ensure the container has valid dimensions before creating WebGL context
+    const container = mountRef.current;
+    const rect = container.getBoundingClientRect();
+    
+    // Wait for next frame if dimensions are not ready
+    if (rect.width === 0 || rect.height === 0) {
+      const timeoutId = setTimeout(() => {
+        // Force a re-render after DOM is ready
+        if (container.clientWidth > 0) {
+          container.dispatchEvent(new Event('resize'));
+        }
+      }, 100);
+      return () => clearTimeout(timeoutId);
     }
 
-    const width = mountRef.current.clientWidth || 800;
-    const height = mountRef.current.clientHeight || fallbackHeight;
+    const width = Math.max(rect.width, 800);
+    const height = Math.max(rect.height, 600);
 
     // Scene setup
     const scene = new THREE.Scene();
@@ -47,14 +64,40 @@ export default function ThreeDynamic({ topic, simulationData, visualizationParam
     const camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
     camera.position.set(0, 10, 30);
 
-    // Renderer
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(window.devicePixelRatio || 1);
-    renderer.setSize(width, height);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    rendererRef.current = renderer;
-    mountRef.current.appendChild(renderer.domElement);
+    // Renderer with error handling
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ 
+        antialias: true, 
+        alpha: true,
+        powerPreference: 'high-performance',
+        failIfMajorPerformanceCaveat: false,
+        preserveDrawingBuffer: true
+      });
+      
+      // Check if WebGL context was created successfully
+      const gl = renderer.getContext();
+      if (!gl) {
+        console.error('WebGL context creation failed');
+        return;
+      }
+      
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(width, height, false);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      rendererRef.current = renderer;
+      container.appendChild(renderer.domElement);
+      
+      // Mark as initialized
+      isInitializedRef.current = true;
+    } catch (error) {
+      console.error('Failed to create WebGL renderer:', error);
+      setIsLoading(false);
+      // Show fallback message
+      container.innerHTML = '<div class="flex items-center justify-center h-full text-muted-foreground">WebGL is not supported in your browser</div>';
+      return;
+    }
 
     // Add OrbitControls for interactive camera movement
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -69,18 +112,19 @@ export default function ThreeDynamic({ topic, simulationData, visualizationParam
     controls.autoRotateSpeed = 1.0;
     controlsRef.current = controls;
 
-    // Resize observer
+    // Resize observer with safe handling
     const resizeObserver = new ResizeObserver(entries => {
       for (const entry of entries) {
         const cr = entry.contentRect;
-        if (cr.width > 0 && cr.height > 0) {
+        if (cr.width > 0 && cr.height > 0 && renderer && camera) {
           camera.aspect = cr.width / cr.height;
           camera.updateProjectionMatrix();
-          renderer.setSize(cr.width, cr.height);
+          renderer.setSize(cr.width, cr.height, false);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         }
       }
     });
-    resizeObserver.observe(mountRef.current);
+    resizeObserver.observe(container);
 
     // Lighting based on environment settings
     const lightingType = visualizationParams?.environment?.lighting || 'three-point';
@@ -379,33 +423,94 @@ export default function ThreeDynamic({ topic, simulationData, visualizationParam
       renderer.render(scene, camera);
     };
     animate();
+    
+    // Mark loading as complete
+    setIsLoading(false);
 
     return () => {
-      if (animationRef.current) cancelAnimationFrame(animationRef.current);
-      resizeObserver.disconnect();
+      // Cancel animation frame
+      if (animationRef.current) {
+        cancelAnimationFrame(animationRef.current);
+        animationRef.current = undefined;
+      }
       
-      // Remove all event listeners
-      renderer.domElement.removeEventListener('mousemove', onMouseMove);
-      renderer.domElement.removeEventListener('click', onClick);
-      renderer.domElement.removeEventListener('wheel', onWheel);
-      renderer.domElement.removeEventListener('dblclick', onDoubleClick);
+      // Disconnect resize observer
+      resizeObserver?.disconnect();
+      
+      // Clean up Three.js objects
+      objectsRef.current.forEach(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach(mat => mat.dispose());
+          } else {
+            obj.material.dispose();
+          }
+        }
+      });
+      
+      // Clear the scene
+      if (scene) {
+        scene.traverse((object) => {
+          if (object.geometry) object.geometry.dispose();
+          if (object.material) {
+            if (Array.isArray(object.material)) {
+              object.material.forEach(material => material.dispose());
+            } else {
+              object.material.dispose();
+            }
+          }
+        });
+        scene.clear();
+      }
+      
+      // Remove event listeners safely
+      if (renderer && renderer.domElement) {
+        renderer.domElement.removeEventListener('mousemove', onMouseMove);
+        renderer.domElement.removeEventListener('click', onClick);
+        renderer.domElement.removeEventListener('wheel', onWheel);
+        renderer.domElement.removeEventListener('dblclick', onDoubleClick);
+      }
       
       // Clean up controls
-      if (controls) controls.dispose();
-      
-      if (mountRef.current && renderer.domElement.parentNode) {
-        mountRef.current.removeChild(renderer.domElement);
+      if (controls) {
+        controls.dispose();
       }
-      renderer.dispose();
+      
+      // Remove canvas from DOM and dispose renderer
+      if (container && renderer && renderer.domElement && renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement);
+      }
+      
+      // Dispose renderer and force WebGL context loss
+      if (renderer) {
+        renderer.dispose();
+        renderer.forceContextLoss();
+        rendererRef.current = null;
+      }
+      
+      // Clear refs
+      sceneRef.current = null;
+      controlsRef.current = null;
+      objectsRef.current = [];
+      isInitializedRef.current = false;
     };
   }, [topic, simulationData, visualizationParams, isPaused, cameraMode, speed]);
 
   return (
     <div className="relative w-full h-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+      {isLoading && (
+        <div className="absolute inset-0 flex items-center justify-center z-50 bg-background/50">
+          <div className="text-center">
+            <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+            <p className="text-sm text-muted-foreground">Initializing 3D environment...</p>
+          </div>
+        </div>
+      )}
       <div 
         ref={mountRef} 
         className="w-full h-full" 
-        style={{ minHeight: 600 }}
+        style={{ minHeight: 600, opacity: isLoading ? 0 : 1, transition: 'opacity 0.3s' }}
         data-testid="three-dynamic"
       />
       
